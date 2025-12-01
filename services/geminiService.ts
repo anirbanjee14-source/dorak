@@ -1,16 +1,49 @@
 import { GoogleGenAI } from "@google/genai";
-import type { AspectRatio } from '../types';
+import { AspectRatio, ImageStyle } from '../types';
 
 const generateSingleImage = async (
   prompt: string,
   aspectRatio: AspectRatio,
+  style: ImageStyle,
+  characterImage: { data: string; mimeType: string } | null,
+  inspirationImage: { data: string; mimeType: string } | null,
+  colors: string,
   ai: GoogleGenAI
 ): Promise<string> => {
+    let augmentedPrompt = prompt;
+    if (style !== ImageStyle.NONE) {
+        augmentedPrompt += `, in a ${style.toLowerCase()} style`;
+    }
+    if (colors.trim()) {
+        augmentedPrompt += `, with a color palette focusing on ${colors.trim()}`;
+    }
+
+    const parts: any[] = [];
+    
+    if (characterImage) {
+        augmentedPrompt += `. Use the first provided image as a character reference.`
+        parts.push({
+            inlineData: {
+                mimeType: characterImage.mimeType,
+                data: characterImage.data,
+            },
+        });
+    }
+    if (inspirationImage) {
+        augmentedPrompt += `. Use the next provided image as a style reference.`
+        parts.push({
+            inlineData: {
+                mimeType: inspirationImage.mimeType,
+                data: inspirationImage.data,
+            },
+        });
+    }
+
+    parts.unshift({ text: augmentedPrompt });
+
     const response = await ai.models.generateContent({
         model: 'gemini-2.5-flash-image',
-        contents: {
-            parts: [{ text: prompt }],
-        },
+        contents: { parts },
         config: {
             imageConfig: {
                 aspectRatio: aspectRatio,
@@ -29,11 +62,14 @@ const generateSingleImage = async (
     throw new Error('No image data found in a response.');
 }
 
-
 export const generateImages = async (
   prompt: string,
   aspectRatio: AspectRatio,
-  quantity: number
+  quantity: number,
+  style: ImageStyle,
+  characterImage: { data: string; mimeType: string } | null,
+  inspirationImage: { data: string; mimeType: string } | null,
+  colors: string
 ): Promise<string[]> => {
     // A new instance must be created before each call to ensure the latest API key is used.
     const ai = new GoogleGenAI({ apiKey: process.env.API_KEY });
@@ -41,7 +77,7 @@ export const generateImages = async (
     try {
         const imagePromises: Promise<string>[] = [];
         for (let i = 0; i < quantity; i++) {
-            imagePromises.push(generateSingleImage(prompt, aspectRatio, ai));
+            imagePromises.push(generateSingleImage(prompt, aspectRatio, style, characterImage, inspirationImage, colors, ai));
         }
 
         const imageUrls = await Promise.all(imagePromises);

@@ -1,3 +1,4 @@
+
 import React, { useState, useRef, useEffect } from 'react';
 import { GoogleGenAI, GenerateContentResponse } from '@google/genai';
 import { User } from './ProfilePage';
@@ -233,11 +234,14 @@ export const AIEnginePage: React.FC<AIEnginePageProps> = ({ user, onSwitchToGene
                 setCurrentProgress({ stage: 'Searching web sources...', progress: 25 });
                 setTimeout(() => { if (requestIsActive.current) setCurrentProgress({ stage: 'Analyzing information...', progress: 60 }); }, 1500);
 
+                // FIX: Moved `tools` property inside the `config` object.
                 const response = await ai.models.generateContent({
                     model: modelMapping[currentModel],
                     contents: [...history, { role: 'user', parts: userMessage.parts }],
-                    tools: [{ googleSearch: {} }],
-                    config: { systemInstruction },
+                    config: {
+                        tools: [{ googleSearch: {} }],
+                        systemInstruction
+                    },
                 });
                 
                 requestIsActive.current = false;

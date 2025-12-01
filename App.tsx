@@ -4,7 +4,7 @@ import React, { useState, useEffect, useRef } from 'react';
 import { PromptForm } from './components/PromptForm';
 import { ImageDisplay } from './components/ImageDisplay';
 import { generateImages } from './services/geminiService';
-import { AspectRatio, Theme, Page } from './types';
+import { AspectRatio, Theme, Page, ImageStyle } from './types';
 import { AuthPage } from './components/AuthPage';
 import { ProfilePage, User } from './components/ProfilePage';
 import { Sidebar } from './components/Sidebar';
@@ -12,6 +12,18 @@ import { MenuIcon } from './components/icons/MenuIcon';
 import { AIEnginePage } from './components/AIEnginePage';
 import { SparklesIcon } from './components/icons/SparklesIcon';
 
+const fileToBase64 = (file: File): Promise<{ data: string; mimeType: string }> => {
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.readAsDataURL(file);
+        reader.onload = () => {
+            const result = reader.result as string;
+            const data = result.split(',')[1];
+            resolve({ data, mimeType: file.type });
+        };
+        reader.onerror = (error) => reject(error);
+    });
+};
 
 export default function App() {
   const [user, setUser] = useState<User | null>(null);
@@ -25,6 +37,12 @@ export default function App() {
   const [currentPage, setCurrentPage] = useState<Page>('ai-engine');
   const [isSidebarOpen, setIsSidebarOpen] = useState(false);
   const sidebarRef = useRef<HTMLDivElement>(null);
+  
+  // New state for advanced options
+  const [imageStyle, setImageStyle] = useState<ImageStyle>(ImageStyle.NONE);
+  const [characterImage, setCharacterImage] = useState<File | null>(null);
+  const [inspirationImage, setInspirationImage] = useState<File | null>(null);
+  const [colors, setColors] = useState<string>('');
 
 
   useEffect(() => {
@@ -121,7 +139,10 @@ export default function App() {
     setGeneratedImageUrls(null);
 
     try {
-      const imageUrls = await generateImages(prompt, aspectRatio, quantity);
+      const charImgData = characterImage ? await fileToBase64(characterImage) : null;
+      const inspImgData = inspirationImage ? await fileToBase64(inspirationImage) : null;
+
+      const imageUrls = await generateImages(prompt, aspectRatio, quantity, imageStyle, charImgData, inspImgData, colors);
       setGeneratedImageUrls(imageUrls);
       // Deduct credits
       if (user) {
@@ -168,14 +189,22 @@ export default function App() {
                             <h2 className="text-4xl md:text-5xl font-extrabold tracking-tight mb-2">Dorak Imagine</h2>
                         </div>
                         <PromptForm
-                        prompt={prompt}
-                        setPrompt={setPrompt}
-                        aspectRatio={aspectRatio}
-                        setAspectRatio={setAspectRatio}
-                        quantity={quantity}
-                        setQuantity={setQuantity}
-                        onSubmit={handleImageSubmit}
-                        isLoading={isLoading}
+                          prompt={prompt}
+                          setPrompt={setPrompt}
+                          aspectRatio={aspectRatio}
+                          setAspectRatio={setAspectRatio}
+                          quantity={quantity}
+                          setQuantity={setQuantity}
+                          onSubmit={handleImageSubmit}
+                          isLoading={isLoading}
+                          style={imageStyle}
+                          setStyle={setImageStyle}
+                          characterImage={characterImage}
+                          setCharacterImage={setCharacterImage}
+                          inspirationImage={inspirationImage}
+                          setInspirationImage={setInspirationImage}
+                          colors={colors}
+                          setColors={setColors}
                         />
                         <ImageDisplay
                         imageUrls={generatedImageUrls}

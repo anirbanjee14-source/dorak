@@ -6,6 +6,16 @@ export enum AspectRatio {
   TALL = '9:16',
 }
 
+export enum ImageStyle {
+  NONE = 'None',
+  CINEMATIC = 'Cinematic',
+  PHOTOGRAPHY = 'Photography',
+  ANIME = 'Anime',
+  FANTASY = 'Fantasy Art',
+  ILLUSTRATION = 'Illustration',
+  THREE_D = '3D Render',
+}
+
 export type Theme = 'light' | 'dark';
 
 export type Page = 'ai-engine' | 'generator' | 'profile';
